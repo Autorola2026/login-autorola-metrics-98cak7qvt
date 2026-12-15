@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { User, Bell, Save } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Bell, Save, ShieldCheck, User } from 'lucide-react'
+import pb from '@/lib/pocketbase/client'
+import { TeamManagement } from '@/components/settings/TeamManagement'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function Configuracoes() {
@@ -8,9 +10,28 @@ export default function Configuracoes() {
   const [email] = useState(user?.email || '')
   const [notificationEmail, setNotificationEmail] = useState(true)
   const [saved, setSaved] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
 
-  const handleSave = (e: React.FormEvent) => {
+  // Papel do usuário logado (fonte real: collection users, migration 0005).
+  useEffect(() => {
+    let cancelled = false
+    if (!user) return
+    pb.collection('users')
+      .getOne(user.id)
+      .then((rec: any) => {
+        if (!cancelled) setIsAdmin(rec?.role === 'admin')
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (user) {
+      await pb.collection('users').update(user.id, { name: userName })
+    }
     setSaved(true)
     setTimeout(() => setSaved(false), 3000)
   }
@@ -23,6 +44,18 @@ export default function Configuracoes() {
           Gerencie suas preferências de acesso e notificações do Autorola Metrics
         </p>
       </div>
+
+      {isAdmin && (
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#64748B] flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#FF5A00]" aria-hidden="true" />
+            Administração
+          </h3>
+          <div className="mt-3">
+            <TeamManagement />
+          </div>
+        </div>
+      )}
 
       <div className="bg-white rounded-[12px] border border-[#E2E8F0] shadow-sm p-6 sm:p-8">
         <form onSubmit={handleSave} className="space-y-6">
@@ -110,10 +143,6 @@ export default function Configuracoes() {
           </div>
         </form>
       </div>
-
-      <p className="text-xs text-[#64748B]">
-        Relatórios automáticos e integrações adicionais: em breve.
-      </p>
     </div>
   )
 }
