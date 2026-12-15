@@ -4,9 +4,11 @@
 // repasse — nenhum e-mail é enviado.
 import pb from '../lib/pocketbase/client'
 
-export type UserRole = 'admin' | 'editor' | 'visualizador'
+export type Role = 'admin' | 'editor' | 'visualizador'
+/** Alias de compatibilidade. */
+export type UserRole = Role
 
-export const ROLE_LABELS: Record<UserRole, string> = {
+export const ROLE_LABELS: Record<Role, string> = {
   admin: 'Admin',
   editor: 'Editor',
   visualizador: 'Visualizador',
@@ -16,7 +18,7 @@ export interface TeamUser {
   id: string
   email: string
   name: string
-  role: UserRole
+  role: Role
   active: boolean
   verified: boolean
   created: string
@@ -36,7 +38,7 @@ export function generateTempPassword(): string {
 }
 
 const toTeamUser = (r: Record<string, unknown>): TeamUser => {
-  const role = (r.role as UserRole | undefined) ?? 'visualizador'
+  const role = (r.role as Role | undefined) ?? 'visualizador'
   return {
     id: String(r.id),
     email: String(r.email ?? ''),
@@ -56,7 +58,7 @@ export async function listUsers(): Promise<TeamUser[]> {
 export async function createUser(input: {
   email: string
   name: string
-  role: UserRole
+  role: Role
   tempPassword: string
 }): Promise<TeamUser> {
   const record = await pb.collection('users').create({
@@ -71,14 +73,17 @@ export async function createUser(input: {
   return toTeamUser(record)
 }
 
-export async function updateUserRole(id: string, role: UserRole): Promise<void> {
+/** Altera o papel (role) de um usuário. */
+export async function changeRole(id: string, role: Role): Promise<void> {
   await pb.collection('users').update(id, { role })
 }
 
-export async function setUserActive(id: string, active: boolean): Promise<void> {
+/** Ativa/desativa o acesso de um usuário. */
+export async function setActive(id: string, active: boolean): Promise<void> {
   await pb.collection('users').update(id, { active })
 }
 
-export async function deleteUser(id: string): Promise<void> {
+/** Remove definitivamente o usuário. */
+export async function removeUser(id: string): Promise<void> {
   await pb.collection('users').delete(id)
 }

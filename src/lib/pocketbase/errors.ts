@@ -20,10 +20,13 @@ export function extractFieldErrors(error: unknown): FieldErrors {
   return errors
 }
 
-export function getErrorMessage(error: unknown): string {
+const FALLBACK = 'Ocorreu um erro inesperado.'
+
+export function getErrorMessage(error: unknown, fallback?: string): string {
+  const fb = fallback || FALLBACK
   if (!(error instanceof ClientResponseError)) {
-    return error instanceof Error ? error.message : 'An unexpected error occurred.'
+    return error instanceof Error && error.message ? error.message : fb
   }
   const msgs = Object.values(extractFieldErrors(error))
-  return msgs.length > 0 ? msgs.join(' ') : error.message || 'An unexpected error occurred.'
+  return msgs.length > 0 ? msgs.join(' ') : error.message || fb
 }

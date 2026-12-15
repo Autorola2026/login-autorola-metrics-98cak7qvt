@@ -1,29 +1,34 @@
 ///
 // Gestão de acessos da equipe (aba Configurações, papel admin).
 //   - Bloqueia login de usuários desativados (active = false).
-//   - Regras da collection users: só admin lista/gerencia; usuário comum só se vê.
-//   - Criação passa a exigir admin (sem auto-cadastro aberto).
+//   - Criação/alteração de papel e status exige admin; usuário comum só edita a si.
+//   - Regra do JSVM do PocketBase: cada callback roda num pool de VM separado,
+//     então TODA a lógica (constantes e funções inclusas) fica inline no callback —
+//     nada de declarações de nível superior referenciadas dentro deles.
 
-const ROLE_ADMIN = 'admin'
-
-const isAdminFilter = (record) => {
-  const roles = record.get('role')
-  return roles === ROLE_ADMIN || (roles && roles.indexOf(ROLE_ADMIN) !== -1)
-}
+// ---------- Login: bloqueia contas desativadas ----------
 
 onRecordAuthRequest((e) => {
+  const isAdmin = (record) => {
+    const roles = record.get('role')
+    return roles === 'admin' || (roles && roles.indexOf('admin') !== -1)
+  }
   if (!e.record.getBool('active')) {
     throw new BadRequestError('Conta desativada. Fale com um administrador da equipe.')
   }
   e.next()
 }, 'users')
 
+// ---------- Criação: só admin (gestão de acessos) ----------
+
 onRecordCreate((e) => {
+  const isAdmin = (record) => {
+    const roles = record.get('role')
+    return roles === 'admin' || (roles && roles.indexOf('admin') !== -1)
+  }
   if (e.collection.name !== 'users') return e.next()
-  // A criação de usuários passa pela gestão de acessos (tela de admin).
-  // A flagged-exception: o próprio admin logado criando via gestão de acessos.
   const auth = e.requestInfo().auth
-  if (!auth || !isAdminFilter(auth)) {
+  if (!auth || !isAdmin(auth)) {
     throw new ForbiddenError('Apenas administradores podem adicionar usuários.')
   }
   if (!e.record.get('role')) e.record.set('role', 'visualizador')
@@ -33,10 +38,16 @@ onRecordCreate((e) => {
   e.next()
 }, 'users')
 
+// ---------- Atualização: admin tudo; usuário comum só a si, sem tocar role/active ----------
+
 onRecordUpdate((e) => {
+  const isAdmin = (record) => {
+    const roles = record.get('role')
+    return roles === 'admin' || (roles && roles.indexOf('admin') !== -1)
+  }
   if (e.collection.name !== 'users') return e.next()
   const auth = e.requestInfo().auth
-  if (auth && isAdminFilter(auth)) return e.next() // admin pode tudo
+  if (auth && isAdmin(auth)) return e.next() // admin pode tudo
   // Usuário comum só pode editar a si mesmo (perfil) e não pode tocar em role/active.
   if (!auth || auth.id !== e.record.id) {
     throw new ForbiddenError('Você não tem permissão para editar este usuário.')
@@ -48,10 +59,16 @@ onRecordUpdate((e) => {
   e.next()
 }, 'users')
 
+// ---------- Exclusão: só admin ----------
+
 onRecordDelete((e) => {
+  const isAdmin = (record) => {
+    const roles = record.get('role')
+    return roles === 'admin' || (roles && roles.indexOf('admin') !== -1)
+  }
   if (e.collection.name !== 'users') return e.next()
   const auth = e.requestInfo().auth
-  if (!auth || !isAdminFilter(auth)) {
+  if (!auth || !isAdmin(auth)) {
     throw new ForbiddenError('Apenas administradores podem remover usuários.')
   }
   e.next()
