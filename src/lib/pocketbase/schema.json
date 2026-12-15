@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T15:55:20.418Z",
+  "generatedAt": "2026-12-15T16:02:20.234Z",
   "collections": [
     {
       "name": "users",
@@ -54,8 +54,97 @@
         "update": null,
         "delete": null
       },
-      "fields": [],
-      "indexes": []
+      "fields": [
+        {
+          "name": "username",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "biography",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "website",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "profile_picture_url",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "followers_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "follows_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "account_type",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ig_user_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payload",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "synced_at",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_ig_snapshot_username` ON `ig_account_snapshot` (username)"
+      ]
     },
     {
       "name": "ig_follower_daily",
@@ -67,8 +156,41 @@
         "update": null,
         "delete": null
       },
-      "fields": [],
-      "indexes": []
+      "fields": [
+        {
+          "name": "date",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "follower_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reach",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX `idx_ig_daily_date` ON `ig_follower_daily` (date)"]
     },
     {
       "name": "ig_media_cache",
@@ -80,8 +202,107 @@
         "update": null,
         "delete": null
       },
-      "fields": [],
-      "indexes": []
+      "fields": [
+        {
+          "name": "ig_media_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "caption",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_type",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "media_product_type",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "media_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "thumbnail_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "permalink",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "timestamp",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "like_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "comments_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "view_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "saved_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "shares_count",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "insights",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX `idx_ig_media_id` ON `ig_media_cache` (ig_media_id)"]
     }
   ]
 }

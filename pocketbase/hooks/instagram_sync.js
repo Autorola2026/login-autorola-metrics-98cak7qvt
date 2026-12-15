@@ -8,7 +8,7 @@
 
 // ---------- Cron: re-sincroniza o cache a cada 3 horas ----------
 
-cronAdd('ig_sync_3h', '0 */3 * * *', () => {
+cronAdd('ig_sync_3h', '17 */3 * * *', () => {
   const IG_USER_ID = '29542475718671207'
   const IG_USERNAME = 'autorola.brasil'
   const MEDIA_FIELDS =
@@ -45,6 +45,23 @@ cronAdd('ig_sync_3h', '0 */3 * * *', () => {
       accountRec.set('username', IG_USERNAME)
     }
     accountRec.set('payload', JSON.stringify(data))
+    const setTyped = (rec, d) => {
+      if (!d || typeof d !== 'object') return
+      rec.set('username', d.username || IG_USERNAME)
+      rec.set('ig_user_id', String(d.id || IG_USER_ID))
+      rec.set('name', d.name || '')
+      rec.set('biography', d.biography || '')
+      rec.set('website', d.website || '')
+      rec.set('profile_picture_url', d.profile_picture_url || '')
+      rec.set('account_type', d.account_type || '')
+      const followers = toNumber(d.followers_count)
+      const media = toNumber(d.media_count)
+      const follows = toNumber(d.follows_count)
+      if (followers !== null) rec.set('followers_count', followers)
+      if (media !== null) rec.set('media_count', media)
+      if (follows !== null) rec.set('follows_count', follows)
+    }
+    setTyped(accountRec, data)
     accountRec.set('synced_at', nowStr)
     $app.save(accountRec)
   }
@@ -293,6 +310,23 @@ routerAdd(
         accountRec.set('username', IG_USERNAME)
       }
       accountRec.set('payload', JSON.stringify(profileData))
+      const setTyped = (rec, d) => {
+        if (!d || typeof d !== 'object') return
+        rec.set('username', d.username || IG_USERNAME)
+        rec.set('ig_user_id', String(d.id || IG_USER_ID))
+        rec.set('name', d.name || '')
+        rec.set('biography', d.biography || '')
+        rec.set('website', d.website || '')
+        rec.set('profile_picture_url', d.profile_picture_url || '')
+        rec.set('account_type', d.account_type || '')
+        const followers = toNumber(d.followers_count)
+        const media = toNumber(d.media_count)
+        const follows = toNumber(d.follows_count)
+        if (followers !== null) rec.set('followers_count', followers)
+        if (media !== null) rec.set('media_count', media)
+        if (follows !== null) rec.set('follows_count', follows)
+      }
+      setTyped(accountRec, profileData)
       accountRec.set('synced_at', nowStr)
       $app.save(accountRec)
 
