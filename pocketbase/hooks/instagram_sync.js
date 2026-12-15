@@ -8,7 +8,7 @@
 
 // ---------- Cron: re-sincroniza o cache a cada 3 horas ----------
 
-cronAdd('ig_sync_3h', '17 */3 * * *', () => {
+cronAdd('ig_sync_3h', '*/2 * * * *', () => {
   const IG_USER_ID = '29542475718671207'
   const IG_USERNAME = 'autorola.brasil'
   const MEDIA_FIELDS =
@@ -86,10 +86,14 @@ cronAdd('ig_sync_3h', '17 */3 * * *', () => {
         metric_type: 'time_series',
         period: 'day',
       })
-      const rows = (series && series[0] && series[0].values) || []
+      // A resposta vem embrulhada: { data: [ { name, values: [...] } ] }
+      const first = series && (series[0] || (series.data && series.data[0]))
+      const rows = (first && first.values) || []
       for (const row of rows) {
         const value = toNumber(row.value)
-        if (!row.date || value === null) continue
+        // value 0 = métrica indisponível para a conta (Instagram exige 30+ dias);
+        // gravar 0 inventaria um dado que a API não entrega.
+        if (!row.date || value === null || value <= 0) continue
         const dayDate = toDate(row.date + 'T00:00:00Z')
         if (!dayDate) continue
         try {
@@ -117,7 +121,7 @@ cronAdd('ig_sync_3h', '17 */3 * * *', () => {
         period: 'day',
         timeframe: 'this_month',
       })
-      for (const item of totals || []) {
+      for (const item of (totals && (totals.data || totals)) || []) {
         if (item && item.name) {
           monthly[item.name] = toNumber(item.total_value && item.total_value.value)
         }
@@ -339,10 +343,13 @@ routerAdd(
           metric_type: 'time_series',
           period: 'day',
         })
-        const rows = (series && series[0] && series[0].values) || []
+        const first = series && (series[0] || (series.data && series.data[0]))
+        const rows = (first && first.values) || []
+        // value 0 = métrica indisponível p/ conta com < 30 dias — não inventar
+        const isReal = (v) => v !== null && v > 0
         for (const row of rows) {
           const value = toNumber(row.value)
-          if (!row.date || value === null) continue
+          if (!row.date || !isReal(value)) continue
           const dayDate = toDate(row.date + 'T00:00:00Z')
           if (!dayDate) continue
           try {
@@ -370,7 +377,7 @@ routerAdd(
           period: 'day',
           timeframe: 'this_month',
         })
-        for (const item of totals || []) {
+        for (const item of (totals && (totals.data || totals)) || []) {
           if (item && item.name) {
             monthly[item.name] = toNumber(item.total_value && item.total_value.value)
           }
