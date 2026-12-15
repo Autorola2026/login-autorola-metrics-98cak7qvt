@@ -1,459 +1,349 @@
-import React from 'react'
+import { useMemo, useState } from 'react'
+import { useAuth } from '../contexts/AuthContext'
+import { useInstagramData, type IgMedia } from '../hooks/useInstagramData'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
+import { Button } from '../components/ui/button'
+import { Skeleton } from '../components/ui/skeleton'
+import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
 import {
   Users,
-  Heart,
+  Grid3X3,
   Eye,
-  MousePointerClick,
+  UserSearch,
+  RefreshCw,
+  Instagram,
   TrendingUp,
-  TrendingDown,
-  Calendar,
-  Share2,
-  ArrowUpRight,
-  Sparkles,
+  Heart,
+  MessageCircle,
+  ExternalLink,
 } from 'lucide-react'
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  Cell,
-} from 'recharts'
-import { useAuth } from '@/contexts/AuthContext'
 
-// Dados simulados realistas dos últimos 30 dias para "Evolução de Seguidores"
-const followerGrowthData = [
-  { day: '01 Set', followers: 142000 },
-  { day: '04 Set', followers: 143200 },
-  { day: '07 Set', followers: 144100 },
-  { day: '10 Set', followers: 144900 },
-  { day: '13 Set', followers: 146300 },
-  { day: '16 Set', followers: 147100 },
-  { day: '19 Set', followers: 148500 },
-  { day: '22 Set', followers: 149800 },
-  { day: '25 Set', followers: 150600 },
-  { day: '28 Set', followers: 151500 },
-  { day: '30 Set', followers: 152480 },
-]
+const BRAND_NAVY = '#0A2540'
+const BRAND_ORANGE = '#FF5A00'
 
-// Dados do engajamento por rede social
-const engagementByPlatformData = [
-  { platform: 'Instagram', taxa: 11.4, color: '#FF5A00' },
-  { platform: 'Facebook', taxa: 6.8, color: '#1877F2' },
-  { platform: 'LinkedIn', taxa: 9.2, color: '#0077B5' },
-  { platform: 'YouTube', taxa: 7.5, color: '#FF0000' },
-]
+const formatNumber = (value: number | null | undefined) =>
+  typeof value === 'number' && isFinite(value) ? value.toLocaleString('pt-BR') : '—'
 
-// Tabela de Últimas Postagens
-interface PostItem {
-  id: string
-  title: string
-  platform: 'Instagram' | 'Facebook' | 'LinkedIn' | 'YouTube'
-  reach: string
-  engagement: string
-  date: string
+const formatDate = (iso: string | null | undefined) => {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  return isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
-const latestPosts: PostItem[] = [
-  {
-    id: '1',
-    title: 'Lançamento Autorola SP: Nova Plataforma de Leilão Online',
-    platform: 'Instagram',
-    reach: '48.200',
-    engagement: '12,4%',
-    date: 'Hoje, 14:32',
-  },
-  {
-    id: '2',
-    title: 'Dica de mercado: Como maximizar o valor residual da frota corporativa',
-    platform: 'LinkedIn',
-    reach: '34.800',
-    engagement: '9,8%',
-    date: 'Ontem, 10:15',
-  },
-  {
-    id: '3',
-    title: 'Webinar gravado: Transformação Digital na Gestão de Veículos Usados',
-    platform: 'YouTube',
-    reach: '18.450',
-    engagement: '8,2%',
-    date: '12 Set 2024',
-  },
-  {
-    id: '4',
-    title: 'Autorola Brasil atinge marca histórica de negociações no trimestre',
-    platform: 'Facebook',
-    reach: '29.100',
-    engagement: '5,6%',
-    date: '10 Set 2024',
-  },
-  {
-    id: '5',
-    title: 'Infográfico: Tendências do Mercado Automotivo B2B 2024/2025',
-    platform: 'LinkedIn',
-    reach: '52.900',
-    engagement: '14,1%',
-    date: '08 Set 2024',
-  },
-]
+const formatDateTime = (iso: string | null | undefined) => {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  return isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+}
+
+const mediaTypeLabel = (m: IgMedia) => {
+  if (m.media_product_type === 'REELS') return 'Reels'
+  if (m.media_type === 'CAROUSEL_ALBUM') return 'Carrossel'
+  if (m.media_type === 'VIDEO') return 'Vídeo'
+  return 'Feed'
+}
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const userName = user?.name || (user?.email ? user.email.split('@')[0] : 'Marcelo CB')
+  const { data, loading, syncing, error, sync } = useInstagramData()
+  const [postLimit, setPostLimit] = useState(6)
+
+  const profile = data.profile
+  const monthly = profile?.monthly_metrics || {}
+
+  const kpis = useMemo(
+    () => [
+      {
+        label: 'Seguidores',
+        value: formatNumber(profile?.followers_count),
+        icon: Users,
+        color: BRAND_NAVY,
+      },
+      {
+        label: 'Publicações',
+        value: formatNumber(profile?.media_count),
+        icon: Grid3X3,
+        color: BRAND_ORANGE,
+      },
+      {
+        label: 'Visualizações no mês',
+        value: monthly.views === undefined ? '—' : formatNumber(monthly.views),
+        hint: monthly.views === undefined ? 'sem dados no período' : undefined,
+        icon: Eye,
+        color: BRAND_NAVY,
+      },
+      {
+        label: 'Visitas ao perfil no mês',
+        value: monthly.profile_views === undefined ? '—' : formatNumber(monthly.profile_views),
+        hint: monthly.profile_views === undefined ? 'sem dados no período' : undefined,
+        icon: UserSearch,
+        color: BRAND_ORANGE,
+      },
+    ],
+    [profile, monthly],
+  )
+
+  const followerSeries = data.follower_series
+  const chartPoints = followerSeries
+  const minCount = followerSeries.length
+    ? Math.min(...followerSeries.map((p) => p.follower_count))
+    : 0
+  const maxCount = followerSeries.length
+    ? Math.max(...followerSeries.map((p) => p.follower_count))
+    : 0
+
+  const visiblePosts = data.media.slice(0, postLimit)
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* CABEÇALHO DO DASHBOARD */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
-        <div>
-          <h1
-            className="text-2xl sm:text-[28px] font-bold text-[#0A2540] tracking-tight"
-            style={{ fontFamily: 'Inter, sans-serif' }}
-          >
-            Visão Geral
-          </h1>
-          <p className="text-sm text-[#64748B] mt-1 flex items-center gap-1.5">
-            <span>Bem-vindo(a),</span>
-            <span className="font-semibold text-[#1E293B]">{userName}</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-[#FF5A00]/10 text-[#FF5A00] font-medium ml-1">
-              Social Hub
-            </span>
-          </p>
-        </div>
-
-        {/* Filtro / Badges rápidas */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-white border border-[#E2E8F0] rounded-[10px] text-xs font-medium text-[#1E293B] shadow-xs">
-            <Calendar className="w-3.5 h-3.5 text-[#FF5A00]" />
-            <span>Últimos 30 dias</span>
-          </div>
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#0A2540] text-white rounded-[10px] text-xs font-semibold shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-[#FF5A00]" />
-            <span>Métricas sincronizadas</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 4 CARDS DE KPI (4 cols desktop, 2 cols tablet, 1 col mobile) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {/* KPI 1: Seguidores */}
-        <div
-          className="bg-white rounded-[12px] p-5 sm:p-6 border border-[#E2E8F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-default group"
-          style={{
-            boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03)',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-[#64748B]">Seguidores</span>
-            <div className="w-11 h-11 rounded-full bg-blue-50 flex items-center justify-center text-[#1877F2] group-hover:scale-105 transition-transform">
-              <Users className="w-6 h-6" />
+    <div className="space-y-6">
+      {/* Perfil da conta + sincronização */}
+      <Card>
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          {profile?.profile_picture_url ? (
+            <img
+              src={profile.profile_picture_url}
+              alt={`Foto de perfil de @${profile.username ?? 'autorola.brasil'}`}
+              width={64}
+              height={64}
+              className="h-16 w-16 rounded-full object-cover"
+            />
+          ) : (
+            <div
+              className="flex h-16 w-16 items-center justify-center rounded-full text-white"
+              style={{ backgroundColor: BRAND_NAVY }}
+            >
+              <Instagram className="h-8 w-8" aria-hidden="true" />
             </div>
-          </div>
-          <div className="mt-4 flex items-baseline justify-between">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0A2540] tracking-tight">
-              152.480
-            </h2>
-            <div className="flex items-center gap-1 text-xs font-semibold text-[#22C55E] bg-emerald-50 px-2 py-0.5 rounded-full">
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>+3,2%</span>
-            </div>
-          </div>
-          <p className="text-xs text-[#64748B] mt-2">vs. período anterior</p>
-        </div>
-
-        {/* KPI 2: Engajamento */}
-        <div
-          className="bg-white rounded-[12px] p-5 sm:p-6 border border-[#E2E8F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-default group"
-          style={{
-            boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03)',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-[#64748B]">Engajamento</span>
-            <div className="w-11 h-11 rounded-full bg-orange-50 flex items-center justify-center text-[#FF5A00] group-hover:scale-105 transition-transform">
-              <Heart className="w-6 h-6" />
-            </div>
-          </div>
-          <div className="mt-4 flex items-baseline justify-between">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0A2540] tracking-tight">8,7%</h2>
-            <div className="flex items-center gap-1 text-xs font-semibold text-[#22C55E] bg-emerald-50 px-2 py-0.5 rounded-full">
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>+0,5%</span>
-            </div>
-          </div>
-          <p className="text-xs text-[#64748B] mt-2">vs. período anterior</p>
-        </div>
-
-        {/* KPI 3: Alcance */}
-        <div
-          className="bg-white rounded-[12px] p-5 sm:p-6 border border-[#E2E8F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-default group"
-          style={{
-            boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03)',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-[#64748B]">Alcance</span>
-            <div className="w-11 h-11 rounded-full bg-emerald-50 flex items-center justify-center text-[#22C55E] group-hover:scale-105 transition-transform">
-              <Eye className="w-6 h-6" />
-            </div>
-          </div>
-          <div className="mt-4 flex items-baseline justify-between">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0A2540] tracking-tight">1,2M</h2>
-            <div className="flex items-center gap-1 text-xs font-semibold text-[#EF4444] bg-red-50 px-2 py-0.5 rounded-full">
-              <TrendingDown className="w-3.5 h-3.5" />
-              <span>-1,4%</span>
-            </div>
-          </div>
-          <p className="text-xs text-[#64748B] mt-2">vs. período anterior</p>
-        </div>
-
-        {/* KPI 4: Interações */}
-        <div
-          className="bg-white rounded-[12px] p-5 sm:p-6 border border-[#E2E8F0] shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 cursor-default group"
-          style={{
-            boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03)',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-medium text-[#64748B]">Interações</span>
-            <div className="w-11 h-11 rounded-full bg-purple-50 flex items-center justify-center text-purple-600 group-hover:scale-105 transition-transform">
-              <MousePointerClick className="w-6 h-6" />
-            </div>
-          </div>
-          <div className="mt-4 flex items-baseline justify-between">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0A2540] tracking-tight">23.904</h2>
-            <div className="flex items-center gap-1 text-xs font-semibold text-[#22C55E] bg-emerald-50 px-2 py-0.5 rounded-full">
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>+12,1%</span>
-            </div>
-          </div>
-          <p className="text-xs text-[#64748B] mt-2">vs. período anterior</p>
-        </div>
-      </div>
-
-      {/* ÁREA DE GRÁFICOS (2 colunas desktop / 1 mobile) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Gráfico 1: Evolução de Seguidores (Linha com gradiente laranja e área preenchida) */}
-        <div
-          className="bg-white rounded-[12px] p-5 sm:p-6 border border-[#E2E8F0] shadow-sm"
-          style={{
-            boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03)',
-          }}
-        >
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-base font-bold text-[#0A2540]">Evolução de Seguidores</h3>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Crescimento acumulado nos últimos 30 dias
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#FF5A00] bg-orange-50 px-2.5 py-1 rounded-full">
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>+10.480 novos</span>
-            </div>
-          </div>
-
-          <div className="h-[280px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={followerGrowthData}
-                margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="colorFollowers" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FF5A00" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#FF5A00" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                <XAxis
-                  dataKey="day"
-                  tickLine={false}
-                  axisLine={{ stroke: '#E2E8F0' }}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                />
-                <YAxis
-                  domain={['dataMin - 2000', 'dataMax + 2000']}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  tickFormatter={(val) => `${(val / 1000).toFixed(0)}k`}
-                />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      return (
-                        <div className="bg-[#0A2540] text-white p-2.5 rounded-[8px] text-xs shadow-lg border border-[#0A2540]">
-                          <p className="font-semibold text-white/80">{label}</p>
-                          <p className="text-sm font-bold text-[#FF5A00] mt-0.5">
-                            {payload[0].value?.toLocaleString('pt-BR')} seguidores
-                          </p>
-                        </div>
-                      )
-                    }
-                    return null
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="followers"
-                  stroke="#FF5A00"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#colorFollowers)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Gráfico 2: Engajamento por Rede Social (Barras arredondadas e cores distintas) */}
-        <div
-          className="bg-white rounded-[12px] p-5 sm:p-6 border border-[#E2E8F0] shadow-sm"
-          style={{
-            boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03)',
-          }}
-        >
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-base font-bold text-[#0A2540]">Engajamento por Rede Social</h3>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Taxa média de interação por plataforma (%)
-              </p>
-            </div>
-            <div className="text-xs font-medium text-[#64748B] bg-[#F5F7FA] px-2.5 py-1 rounded-full border border-[#E2E8F0]">
-              Média: 8,7%
-            </div>
-          </div>
-
-          <div className="h-[280px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={engagementByPlatformData}
-                margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                <XAxis
-                  dataKey="platform"
-                  tickLine={false}
-                  axisLine={{ stroke: '#E2E8F0' }}
-                  tick={{ fontSize: 12, fill: '#1E293B', fontWeight: 500 }}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
-                  tickFormatter={(val) => `${val}%`}
-                  domain={[0, 14]}
-                />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload
-                      return (
-                        <div className="bg-[#0A2540] text-white p-2.5 rounded-[8px] text-xs shadow-lg border border-[#0A2540]">
-                          <p className="font-semibold text-white/80">{data.platform}</p>
-                          <p className="text-sm font-bold text-[#FF5A00] mt-0.5">
-                            {data.taxa}% de engajamento
-                          </p>
-                        </div>
-                      )
-                    }
-                    return null
-                  }}
-                />
-                <Bar dataKey="taxa" radius={[8, 8, 0, 0]}>
-                  {engagementByPlatformData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      {/* TABELA DE ÚLTIMAS POSTAGENS */}
-      <div
-        className="bg-white rounded-[12px] border border-[#E2E8F0] shadow-sm overflow-hidden"
-        style={{
-          boxShadow: '0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03)',
-        }}
-      >
-        <div className="p-5 sm:p-6 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h3 className="text-base font-bold text-[#0A2540]">Últimas Postagens</h3>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Performance recente das publicações nas redes monitoradas da Autorola
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold" style={{ color: BRAND_NAVY }}>
+              {profile?.name ?? '@autorola.brasil'}
             </p>
+            <p className="text-sm text-muted-foreground">
+              @{profile?.username ?? 'autorola.brasil'}
+            </p>
+            {profile?.biography && (
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{profile.biography}</p>
+            )}
+            {profile?.website && (
+              <a
+                href={profile.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-sm underline"
+                style={{ color: BRAND_ORANGE }}
+              >
+                {profile.website}
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            )}
           </div>
-          <span className="text-xs text-[#64748B] self-start sm:self-auto font-medium">
-            Mostrando 5 publicações mais recentes
-          </span>
-        </div>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <Button onClick={sync} disabled={syncing} size="sm" variant="outline">
+              <RefreshCw
+                className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              {syncing ? 'Sincronizando…' : 'Atualizar dados'}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Última sincronização: {formatDateTime(data.synced_at)}
+            </p>
+            <p className="text-xs text-muted-foreground">Fonte: Instagram · @autorola.brasil</p>
+          </div>
+        </CardContent>
+      </Card>
 
-        {/* Conteúdo responsivo da tabela */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[12px] font-semibold text-[#64748B] uppercase tracking-wider">
-                <th className="py-3 px-5 sm:px-6">Postagem</th>
-                <th className="py-3 px-4">Plataforma</th>
-                <th className="py-3 px-4 text-right">Alcance</th>
-                <th className="py-3 px-4 text-right">Engajamento</th>
-                <th className="py-3 px-5 sm:px-6 text-right">Data</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0] text-sm">
-              {latestPosts.map((post) => {
-                // Badge colorida por plataforma
-                let badgeClass = ''
-                if (post.platform === 'Instagram') {
-                  badgeClass =
-                    'bg-gradient-to-r from-[#f09433] via-[#dc2743] to-[#bc1888] text-white'
-                } else if (post.platform === 'Facebook') {
-                  badgeClass = 'bg-[#1877F2] text-white'
-                } else if (post.platform === 'LinkedIn') {
-                  badgeClass = 'bg-[#0077B5] text-white'
-                } else if (post.platform === 'YouTube') {
-                  badgeClass = 'bg-[#FF0000] text-white'
-                }
+      {error && (
+        <Alert variant="destructive">
+          <AlertTitle>Erro</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
-                return (
-                  <tr key={post.id} className="hover:bg-[#F8FAFC] transition-colors duration-150">
-                    <td className="py-4 px-5 sm:px-6 font-medium text-[#1E293B] max-w-xs sm:max-w-md truncate">
-                      <div className="flex items-center gap-2">
-                        <Share2 className="w-4 h-4 text-[#64748B] shrink-0" />
-                        <span className="truncate">{post.title}</span>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs ${badgeClass}`}
-                      >
-                        {post.platform}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 text-right font-medium text-[#0A2540] whitespace-nowrap">
-                      {post.reach}
-                    </td>
-                    <td className="py-4 px-4 text-right whitespace-nowrap">
-                      <span className="font-semibold text-[#22C55E]">{post.engagement}</span>
-                    </td>
-                    <td className="py-4 px-5 sm:px-6 text-right text-xs text-[#64748B] whitespace-nowrap">
-                      {post.date}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+      {/* KPIs */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((kpi) => (
+          <Card key={kpi.label}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {kpi.label}
+              </CardTitle>
+              <kpi.icon className="h-4 w-4" style={{ color: kpi.color }} aria-hidden="true" />
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <Skeleton className="h-8 w-24" />
+              ) : (
+                <>
+                  <div className="text-2xl font-bold" style={{ color: BRAND_NAVY }}>
+                    {kpi.value}
+                  </div>
+                  {kpi.hint && <p className="text-xs text-muted-foreground">{kpi.hint}</p>}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        ))}
       </div>
+
+      {/* Evolução de seguidores */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base" style={{ color: BRAND_NAVY }}>
+            <TrendingUp className="h-4 w-4" aria-hidden="true" />
+            Evolução de seguidores
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <Skeleton className="h-40 w-full" />
+          ) : chartPoints.length === 0 ? (
+            <p className="text-sm text-muted-foreground">sem dados no período</p>
+          ) : (
+            <div className="relative h-40 w-full">
+              <svg
+                viewBox={`0 0 ${Math.max(chartPoints.length - 1, 1)} 100`}
+                preserveAspectRatio="none"
+                className="h-full w-full"
+                role="img"
+                aria-label="Gráfico de evolução de seguidores"
+              >
+                <polyline
+                  points={chartPoints
+                    .map(
+                      (p, i) =>
+                        `${i},${100 - ((p.follower_count - minCount) / Math.max(maxCount - minCount, 1)) * 100}`,
+                    )
+                    .join(' ')}
+                  fill="none"
+                  stroke={BRAND_ORANGE}
+                  strokeWidth="1.5"
+                />
+                {chartPoints.map((p, i) => (
+                  <circle
+                    key={p.date}
+                    cx={i}
+                    cy={
+                      100 - ((p.follower_count - minCount) / Math.max(maxCount - minCount, 1)) * 100
+                    }
+                    r="1.5"
+                    fill={BRAND_NAVY}
+                  />
+                ))}
+              </svg>
+              <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+                {chartPoints.map((p) => (
+                  <span key={p.date}>{formatDate(p.date)}</span>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Publicações */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base" style={{ color: BRAND_NAVY }}>
+            Publicações recentes
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-16 w-full" />
+              ))}
+            </div>
+          ) : data.media.length === 0 ? (
+            <p className="text-sm text-muted-foreground">sem dados no período</p>
+          ) : (
+            <>
+              <div className="space-y-3">
+                {visiblePosts.map((post) => (
+                  <div key={post.id} className="flex items-center gap-3 rounded-lg border p-3">
+                    {post.thumbnail_url || post.media_url ? (
+                      <img
+                        src={post.thumbnail_url || post.media_url}
+                        alt={post.caption ? post.caption.slice(0, 80) : 'Publicação do Instagram'}
+                        width={56}
+                        height={56}
+                        className="h-14 w-14 flex-shrink-0 rounded-md object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-md text-white"
+                        style={{ backgroundColor: BRAND_NAVY }}
+                      >
+                        <Instagram className="h-6 w-6" aria-hidden="true" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-1 text-sm font-medium" style={{ color: BRAND_NAVY }}>
+                        {post.caption || 'Sem legenda'}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(post.timestamp)} · {mediaTypeLabel(post)}
+                      </p>
+                    </div>
+                    <div className="flex flex-shrink-0 items-center gap-4 text-sm">
+                      <span className="inline-flex items-center gap-1">
+                        <Heart
+                          className="h-4 w-4"
+                          style={{ color: BRAND_ORANGE }}
+                          aria-hidden="true"
+                        />
+                        {formatNumber(post.like_count)}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <MessageCircle
+                          className="h-4 w-4"
+                          style={{ color: BRAND_ORANGE }}
+                          aria-hidden="true"
+                        />
+                        {formatNumber(post.comments_count)}
+                      </span>
+                      {post.permalink && (
+                        <a
+                          href={post.permalink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-muted-foreground hover:text-foreground"
+                          aria-label="Abrir publicação no Instagram"
+                        >
+                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {data.media.length > postLimit && (
+                <div className="mt-4 text-center">
+                  <Button variant="ghost" size="sm" onClick={() => setPostLimit((l) => l + 6)}>
+                    Ver mais
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <p className="text-center text-xs text-muted-foreground">
+        Bem-vindo, {user?.name || user?.email} · dados reais do Instagram @autorola.brasil
+      </p>
     </div>
   )
 }

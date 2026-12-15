@@ -1,11 +1,11 @@
-import React, { useState } from 'react'
-import { Settings, User, Bell, Shield, KeyRound, Save } from 'lucide-react'
+import { useState } from 'react'
+import { User, Bell, Save } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function Configuracoes() {
   const { user } = useAuth()
-  const [userName, setUserName] = useState(user?.name || 'Marcelo CB')
-  const [email] = useState(user?.email || 'mcb@autorola.com.br')
+  const [userName, setUserName] = useState(user?.name || '')
+  const [email] = useState(user?.email || '')
   const [notificationEmail, setNotificationEmail] = useState(true)
   const [saved, setSaved] = useState(false)
 
@@ -38,21 +38,30 @@ export default function Configuracoes() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-xs font-semibold text-[#1E293B] uppercase tracking-wider mb-2">
+              <label
+                htmlFor="config-nome"
+                className="block text-xs font-semibold text-[#1E293B] uppercase tracking-wider mb-2"
+              >
                 Nome Completo
               </label>
               <input
+                id="config-nome"
                 type="text"
+                autoComplete="name"
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm rounded-[8px] border border-[#E2E8F0] focus:border-[#FF5A00] focus:ring-2 focus:ring-[#FF5A00]/20 outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#1E293B] uppercase tracking-wider mb-2">
+              <label
+                htmlFor="config-email"
+                className="block text-xs font-semibold text-[#1E293B] uppercase tracking-wider mb-2"
+              >
                 E-mail Corporativo
               </label>
               <input
+                id="config-email"
                 type="email"
                 value={email}
                 disabled
@@ -101,6 +110,10 @@ export default function Configuracoes() {
           </div>
         </form>
       </div>
+
+      <p className="text-xs text-[#64748B]">
+        Relatórios automáticos e integrações adicionais: em breve.
+      </p>
     </div>
   )
 }

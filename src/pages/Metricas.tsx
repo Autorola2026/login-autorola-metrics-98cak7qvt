@@ -1,125 +1,202 @@
-import React from 'react'
-import {
-  BarChart3,
-  TrendingUp,
-  Instagram,
-  Facebook,
-  Linkedin,
-  Youtube,
-  Calendar,
-  Filter,
-} from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useInstagramData, type IgMedia } from '../hooks/useInstagramData'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
+import { Button } from '../components/ui/button'
+import { Skeleton } from '../components/ui/skeleton'
+import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert'
+import { BarChart3, Eye, Heart, MessageCircle, Instagram, ExternalLink } from 'lucide-react'
+
+const BRAND_NAVY = '#0A2540'
+const BRAND_ORANGE = '#FF5A00'
+
+const formatNumber = (value: number | null | undefined) =>
+  typeof value === 'number' && isFinite(value) ? value.toLocaleString('pt-BR') : '—'
+
+const formatDate = (iso: string | null | undefined) => {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  return isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+const mediaTypeLabel = (m: IgMedia) => {
+  if (m.media_product_type === 'REELS') return 'Reels'
+  if (m.media_type === 'CAROUSEL_ALBUM') return 'Carrossel'
+  if (m.media_type === 'VIDEO') return 'Vídeo'
+  return 'Feed'
+}
+
+interface MetricRow {
+  label: string
+  icon: typeof Eye
+  get: (m: IgMedia) => number | null
+}
+
+const METRIC_ROWS: MetricRow[] = [
+  { label: 'Curtidas', icon: Heart, get: (m) => m.like_count },
+  { label: 'Comentários', icon: MessageCircle, get: (m) => m.comments_count },
+]
 
 export default function Metricas() {
-  const networks = [
-    {
-      name: 'Instagram',
-      followers: '78.400',
-      engagement: '11,4%',
-      impressions: '420.500',
-      icon: Instagram,
-      gradient: 'from-[#f09433] via-[#dc2743] to-[#bc1888]',
-      color: '#dc2743',
-    },
-    {
-      name: 'LinkedIn',
-      followers: '42.150',
-      engagement: '9,2%',
-      impressions: '290.100',
-      icon: Linkedin,
-      gradient: 'from-[#0077b5] to-[#005582]',
-      color: '#0077b5',
-    },
-    {
-      name: 'Facebook',
-      followers: '21.600',
-      engagement: '6,8%',
-      impressions: '115.000',
-      icon: Facebook,
-      gradient: 'from-[#1877f2] to-[#0b51b3]',
-      color: '#1877f2',
-    },
-    {
-      name: 'YouTube',
-      followers: '10.330',
-      engagement: '7,5%',
-      impressions: '375.000',
-      icon: Youtube,
-      gradient: 'from-[#ff0000] to-[#cc0000]',
-      color: '#ff0000',
-    },
-  ]
+  const { data, loading, error } = useInstagramData()
+  const [limit, setLimit] = useState(8)
+
+  const posts = data.media.slice(0, limit)
+
+  const totals = useMemo(() => {
+    let likes = 0
+    let comments = 0
+    let counted = false
+    for (const m of data.media) {
+      if (m.like_count !== null) {
+        likes += m.like_count
+        counted = true
+      }
+      if (m.comments_count !== null) {
+        comments += m.comments_count
+        counted = true
+      }
+    }
+    return { likes, comments, counted }
+  }, [data.media])
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-[#0A2540]">Métricas Sociais</h2>
-          <p className="text-sm text-[#64748B]">
-            Desempenho detalhado por canal oficial da Autorola Brasil
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base" style={{ color: BRAND_NAVY }}>
+            <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            Métricas por publicação
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Últimas publicações de @autorola.brasil com os números reais retornados pela API do
+            Instagram.
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E2E8F0] rounded-[10px] text-xs font-semibold text-[#1E293B]">
-            <Filter className="w-3.5 h-3.5 text-[#FF5A00]" />
-            <span>Filtrar</span>
-          </button>
-          <button className="flex items-center gap-1.5 px-3 py-2 bg-[#0A2540] text-white rounded-[10px] text-xs font-semibold">
-            <Calendar className="w-3.5 h-3.5 text-[#FF5A00]" />
-            <span>Mês Atual</span>
-          </button>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {networks.map((item) => {
-          const Icon = item.icon
-          return (
-            <div
-              key={item.name}
-              className="bg-white rounded-[12px] p-6 border border-[#E2E8F0] shadow-sm hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
-                <div className="flex items-center gap-3">
+      {error && (
+        <Alert variant="destructive">
+          <AlertTitle>Erro</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {loading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full" />
+          ))}
+        </div>
+      ) : posts.length === 0 ? (
+        <Card>
+          <CardContent className="py-8 text-center text-sm text-muted-foreground">
+            sem dados no período
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {posts.map((post) => (
+            <Card key={post.id}>
+              <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                {post.thumbnail_url || post.media_url ? (
+                  <img
+                    src={post.thumbnail_url || post.media_url}
+                    alt={post.caption ? post.caption.slice(0, 80) : 'Publicação do Instagram'}
+                    width={64}
+                    height={64}
+                    className="h-16 w-16 flex-shrink-0 rounded-md object-cover"
+                  />
+                ) : (
                   <div
-                    className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${item.gradient} flex items-center justify-center text-white shadow-sm`}
+                    className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-md text-white"
+                    style={{ backgroundColor: BRAND_NAVY }}
                   >
-                    <Icon className="w-5 h-5" />
+                    <Instagram className="h-7 w-7" aria-hidden="true" />
                   </div>
-                  <div>
-                    <h3 className="font-bold text-[#0A2540]">{item.name}</h3>
-                    <p className="text-xs text-[#64748B]">Canal Oficial Autorola</p>
-                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 text-sm font-medium" style={{ color: BRAND_NAVY }}>
+                    {post.caption || 'Sem legenda'}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {formatDate(post.timestamp)} · {mediaTypeLabel(post)}
+                  </p>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 flex items-center gap-1">
-                  <TrendingUp className="w-3 h-3" /> Ativo
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4 pt-5">
-                <div>
-                  <span className="text-xs text-[#64748B] block">Seguidores</span>
-                  <span className="text-lg font-bold text-[#0A2540] mt-1 block">
-                    {item.followers}
-                  </span>
+                <div className="flex flex-shrink-0 items-center gap-4">
+                  {METRIC_ROWS.map((row) => {
+                    const value = row.get(post)
+                    return (
+                      <span
+                        key={row.label}
+                        className="inline-flex items-center gap-1 text-sm"
+                        title={value === null ? 'sem dados no período' : undefined}
+                      >
+                        <row.icon
+                          className="h-4 w-4"
+                          style={{ color: BRAND_ORANGE }}
+                          aria-hidden="true"
+                        />
+                        {formatNumber(value)}
+                      </span>
+                    )
+                  })}
+                  {post.permalink && (
+                    <a
+                      href={post.permalink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted-foreground hover:text-foreground"
+                      aria-label="Abrir publicação no Instagram"
+                    >
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
-                <div>
-                  <span className="text-xs text-[#64748B] block">Engajamento</span>
-                  <span className="text-lg font-bold text-[#FF5A00] mt-1 block">
-                    {item.engagement}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-[#64748B] block">Impressões</span>
-                  <span className="text-lg font-bold text-[#0A2540] mt-1 block">
-                    {item.impressions}
-                  </span>
-                </div>
-              </div>
+              </CardContent>
+            </Card>
+          ))}
+          {data.media.length > limit && (
+            <div className="text-center">
+              <Button variant="ghost" size="sm" onClick={() => setLimit((l) => l + 6)}>
+                Ver mais
+              </Button>
             </div>
-          )
-        })}
-      </div>
+          )}
+        </div>
+      )}
+
+      {/* Resumo agregado */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base" style={{ color: BRAND_NAVY }}>
+            Resumo das publicações listadas
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <p className="text-sm text-muted-foreground">Publicações</p>
+            <p className="text-2xl font-bold" style={{ color: BRAND_NAVY }}>
+              {formatNumber(data.media.length)}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Curtidas (soma)</p>
+            <p className="text-2xl font-bold" style={{ color: BRAND_NAVY }}>
+              {totals.counted ? formatNumber(totals.likes) : '—'}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Comentários (soma)</p>
+            <p className="text-2xl font-bold" style={{ color: BRAND_NAVY }}>
+              {totals.counted ? formatNumber(totals.comments) : '—'}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }

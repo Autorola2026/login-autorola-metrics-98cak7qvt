@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-13T20:29:51.621Z",
+  "generatedAt": "2026-12-15T15:55:20.418Z",
   "collections": [
     {
       "name": "users",
@@ -43,6 +43,45 @@
         "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
         "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
       ]
+    },
+    {
+      "name": "ig_account_snapshot",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [],
+      "indexes": []
+    },
+    {
+      "name": "ig_follower_daily",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": "id != \"\"",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [],
+      "indexes": []
+    },
+    {
+      "name": "ig_media_cache",
+      "type": "base",
+      "apiRules": {
+        "list": "id != \"\"",
+        "view": "id != \"\"",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [],
+      "indexes": []
     }
   ]
 }
