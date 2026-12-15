@@ -8,7 +8,7 @@
 
 // ---------- Cron: re-sincroniza o cache a cada 3 horas ----------
 
-cronAdd('ig_sync_3h', '*/2 * * * *', () => {
+cronAdd('ig_sync_3h', '17 */3 * * *', () => {
   const IG_USER_ID = '29542475718671207'
   const IG_USERNAME = 'autorola.brasil'
   const MEDIA_FIELDS =
@@ -205,10 +205,6 @@ routerAdd(
     const IG_USERNAME = 'autorola.brasil'
     const MAX_MEDIA = 12
     const MAX_SERIES = 30
-    const toNumber = (value) => {
-      const n = typeof value === 'string' ? parseFloat(value) : value
-      return typeof n === 'number' && isFinite(n) ? n : null
-    }
     let snapshot = null
     try {
       snapshot = $app.findFirstRecordByFilter('ig_account_snapshot', 'username = {:u}', {
