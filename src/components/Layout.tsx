@@ -10,6 +10,7 @@ import {
   Menu,
   X,
   ExternalLink,
+  Swords,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import LogoAutorola from '@/components/LogoAutorola'
@@ -24,6 +25,7 @@ const navItems: NavItem[] = [
   { name: 'Visão Geral', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Métricas', href: '/metricas', icon: BarChart3 },
   { name: 'Relatórios', href: '/relatorios', icon: FileText },
+  { name: 'Competidores', href: '/competidores', icon: Swords },
   { name: 'Configurações', href: '/configuracoes', icon: Settings },
 ]
 
@@ -60,6 +62,8 @@ export default function Layout() {
         return 'Métricas Sociais'
       case '/relatorios':
         return 'Relatórios de Desempenho'
+      case '/competidores':
+        return 'Análise de Competidores'
       case '/configuracoes':
         return 'Configurações'
       default:

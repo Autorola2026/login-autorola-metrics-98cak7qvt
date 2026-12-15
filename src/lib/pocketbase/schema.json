@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T16:02:20.234Z",
+  "generatedAt": "2026-12-15T16:50:15.281Z",
   "collections": [
     {
       "name": "users",
@@ -303,6 +303,125 @@
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX `idx_ig_media_id` ON `ig_media_cache` (ig_media_id)"]
+    },
+    {
+      "name": "competitors",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "handle",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_competitors_handle ON competitors (handle)"]
+    },
+    {
+      "name": "competitor_posts",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "competitor",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "competitors"
+        },
+        {
+          "name": "published_at",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "post_type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["reels", "carrossel", "foto", "video"]
+        },
+        {
+          "name": "likes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "comments",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "caption",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_competitor_posts_competitor ON competitor_posts (competitor)"]
     }
   ]
 }

@@ -8,6 +8,7 @@ import Index from './pages/Index'
 import Dashboard from './pages/Dashboard'
 import Metricas from './pages/Metricas'
 import Relatorios from './pages/Relatorios'
+import Competidores from './pages/Competidores'
 import Configuracoes from './pages/Configuracoes'
 import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
@@ -29,6 +30,7 @@ const App = () => (
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/metricas" element={<Metricas />} />
               <Route path="/relatorios" element={<Relatorios />} />
+              <Route path="/competidores" element={<Competidores />} />
               <Route path="/configuracoes" element={<Configuracoes />} />
             </Route>
           </Route>
