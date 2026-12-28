@@ -2,6 +2,8 @@
 // collections `competitors` e `competitor_posts` do PocketBase. A coleta é
 // MANUAL (a API oficial do Instagram não permite ler contas de terceiros),
 // então o app só organiza e analisa o que o usuário lançar.
+//
+// Os records do SDK JS do PocketBase são objetos puros (sem .get()).
 import pb from '../lib/pocketbase/client'
 import type { RecordModel } from 'pocketbase'
 
@@ -71,10 +73,10 @@ export async function listCompetitors(): Promise<Competitor[]> {
   })
   return records.map((r) => ({
     id: r.id,
-    handle: (r.get('handle') as string) ?? '',
-    note: (r.get('note') as string) || undefined,
-    created: (r.get('created') as string) ?? '',
-    updated: (r.get('updated') as string) ?? '',
+    handle: (r.handle as string) ?? '',
+    note: (r.note as string) || undefined,
+    created: (r.created as string) ?? '',
+    updated: (r.updated as string) ?? '',
   }))
 }
 
@@ -89,15 +91,15 @@ export async function listPosts(competitorId?: string): Promise<CompetitorPost[]
 function mapPost(r: RecordModel): CompetitorPost {
   return {
     id: r.id,
-    competitor: (r.get('competitor') as string) ?? '',
-    published_at: (r.get('published_at') as string) ?? '',
-    post_type: (r.get('post_type') as CompetitorPostType) || 'foto',
-    likes: Number(r.get('likes') ?? 0),
-    comments: Number(r.get('comments') ?? 0),
-    caption: (r.get('caption') as string) || undefined,
-    url: (r.get('url') as string) || undefined,
-    created: (r.get('created') as string) ?? '',
-    updated: (r.get('updated') as string) ?? '',
+    competitor: (r.competitor as string) ?? '',
+    published_at: (r.published_at as string) ?? '',
+    post_type: (r.post_type as CompetitorPostType) || 'foto',
+    likes: Number(r.likes ?? 0),
+    comments: Number(r.comments ?? 0),
+    caption: (r.caption as string) || undefined,
+    url: (r.url as string) || undefined,
+    created: (r.created as string) ?? '',
+    updated: (r.updated as string) ?? '',
   }
 }
 
@@ -125,10 +127,10 @@ export async function addCompetitor(
   })
   return {
     id: record.id,
-    handle: record.get('handle') ?? handle,
-    note: record.get('note') || undefined,
-    created: record.get('created') ?? '',
-    updated: record.get('updated') ?? '',
+    handle: (record.handle as string) ?? handle,
+    note: (record.note as string) || undefined,
+    created: (record.created as string) ?? '',
+    updated: (record.updated as string) ?? '',
   }
 }
 

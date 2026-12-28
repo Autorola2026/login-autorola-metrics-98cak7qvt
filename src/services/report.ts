@@ -3,6 +3,7 @@
 // Nada é calculado ou preenchido fora dessas collections; sem dados no período
 // o valor vem como null e a tela/exportação mostram "—".
 import pb from '../lib/pocketbase/client'
+// Os records do SDK JS do PocketBase são objetos puros (sem .get()).
 import type { RecordModel } from 'pocketbase'
 import type { CompetitorPostType } from './competitors'
 import { POST_TYPE_LABELS } from './competitors'
@@ -80,14 +81,14 @@ export async function loadReport(periodStart: Date, periodEnd: Date): Promise<Re
   ])
 
   const snap = snapshots.items[0]
-  const payload = snap ? safeParse(snap.get('payload')) : null
+  const payload = snap ? safeParse(snap.payload) : null
 
   const account = snap
     ? {
-        username: snap.get('username') || '',
-        name: snap.get('name') || '',
-        followers: numOrNull(snap.get('followers_count')),
-        media_count: numOrNull(snap.get('media_count')),
+        username: snap.username || '',
+        name: snap.name || '',
+        followers: numOrNull(snap.followers_count),
+        media_count: numOrNull(snap.media_count),
       }
     : null
 
@@ -98,26 +99,26 @@ export async function loadReport(periodStart: Date, periodEnd: Date): Promise<Re
 
   const withEng = media
     .map((m) => ({
-      id: m.get('ig_media_id') || m.id,
-      caption: m.get('caption') || '',
-      timestamp: m.get('timestamp') || '',
-      media_type: m.get('media_type') || '',
-      media_product_type: m.get('media_product_type') || '',
-      likes: numOrNull(m.get('like_count')),
-      comments: numOrNull(m.get('comments_count')),
+      id: m.ig_media_id || m.id,
+      caption: m.caption || '',
+      timestamp: m.timestamp || '',
+      media_type: m.media_type || '',
+      media_product_type: m.media_product_type || '',
+      likes: numOrNull(m.like_count),
+      comments: numOrNull(m.comments_count),
       engagement: eng({
-        like_count: numOrNull(m.get('like_count')),
-        comments_count: numOrNull(m.get('comments_count')),
+        like_count: numOrNull(m.like_count),
+        comments_count: numOrNull(m.comments_count),
       }),
-      permalink: m.get('permalink') || '',
+      permalink: m.permalink || '',
     }))
     .sort((a, b) => (b.engagement ?? -1) - (a.engagement ?? -1))
 
-  const totalLikes = sum(media.map((m) => numOrNull(m.get('like_count'))))
-  const totalComments = sum(media.map((m) => numOrNull(m.get('comments_count'))))
-  const totalReach = sum(media.map((m) => numOrNull(m.get('view_count'))))
-  const totalSaves = sum(media.map((m) => numOrNull(m.get('saved_count'))))
-  const totalShares = sum(media.map((m) => numOrNull(m.get('shares_count'))))
+  const totalLikes = sum(media.map((m) => numOrNull(m.like_count)))
+  const totalComments = sum(media.map((m) => numOrNull(m.comments_count)))
+  const totalReach = sum(media.map((m) => numOrNull(m.view_count)))
+  const totalSaves = sum(media.map((m) => numOrNull(m.saved_count)))
+  const totalShares = sum(media.map((m) => numOrNull(m.shares_count)))
 
   const kpis: ReportKpi[] = [
     { label: 'Seguidores (atual)', value: account?.followers ?? null },
@@ -144,16 +145,16 @@ export async function loadReport(periodStart: Date, periodEnd: Date): Promise<Re
   const compById = new Map<string, RecordModel>()
   for (const c of competitors) compById.set(c.id, c)
   for (const p of compPosts) {
-    const list = byComp.get(p.get('competitor')) ?? []
+    const list = byComp.get(p.competitor) ?? []
     list.push(p)
-    byComp.set(p.get('competitor'), list)
+    byComp.set(p.competitor, list)
   }
 
   const competitor_rows: ReportCompetitorRow[] = competitors.map((c) => {
     const posts = byComp.get(c.id) ?? []
-    const engs = posts.map((p) => (p.get('likes') ?? 0) + (p.get('comments') ?? 0))
+    const engs = posts.map((p) => (p.likes ?? 0) + (p.comments ?? 0))
     return {
-      handle: c.get('handle'),
+      handle: c.handle,
       posts: posts.length,
       avg_engagement: engs.length ? engs.reduce((a, b) => a + b, 0) / engs.length : null,
       gap:
@@ -165,17 +166,17 @@ export async function loadReport(periodStart: Date, periodEnd: Date): Promise<Re
 
   const competitor_ranking = compPosts
     .map((p) => {
-      const comp = compById.get(p.get('competitor'))
-      const likes = p.get('likes') ?? 0
-      const comments = p.get('comments') ?? 0
+      const comp = compById.get(p.competitor)
+      const likes = p.likes ?? 0
+      const comments = p.comments ?? 0
       return {
-        handle: comp?.get('handle') ?? '—',
-        post_type: POST_TYPE_LABELS[(p.get('post_type') as CompetitorPostType) ?? 'foto'] ?? 'Foto',
-        published_at: p.get('published_at') || '',
+        handle: comp?.handle ?? '—',
+        post_type: POST_TYPE_LABELS[(p.post_type as CompetitorPostType) ?? 'foto'] ?? 'Foto',
+        published_at: p.published_at || '',
         likes,
         comments,
         engagement: likes + comments,
-        caption: p.get('caption') || '',
+        caption: p.caption || '',
       }
     })
     .sort((a, b) => b.engagement - a.engagement)
@@ -183,7 +184,7 @@ export async function loadReport(periodStart: Date, periodEnd: Date): Promise<Re
   return {
     period_start: periodStart.toISOString(),
     period_end: periodEnd.toISOString(),
-    synced_at: snap ? snap.get('synced_at') : null,
+    synced_at: snap ? snap.synced_at : null,
     account,
     kpis,
     top_posts: withEng.slice(0, 5),
