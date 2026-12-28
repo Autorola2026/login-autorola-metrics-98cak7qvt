@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
-  BarChart3,
+  Instagram,
   FileText,
   Settings,
   LogOut,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import LogoAutorola from '@/components/LogoAutorola'
+import { MarketingAgentChat } from '@/components/MarketingAgentChat'
 
 interface NavItem {
   name: string
@@ -23,7 +24,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { name: 'Visão Geral', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Métricas', href: '/metricas', icon: BarChart3 },
+  { name: 'Posts', href: '/posts', icon: Instagram },
   { name: 'Relatórios', href: '/relatorios', icon: FileText },
   { name: 'Competidores', href: '/competidores', icon: Swords },
   { name: 'Configurações', href: '/configuracoes', icon: Settings },
@@ -58,8 +59,8 @@ export default function Layout() {
     switch (location.pathname) {
       case '/dashboard':
         return 'Visão Geral'
-      case '/metricas':
-        return 'Métricas Sociais'
+      case '/posts':
+        return 'Posts'
       case '/relatorios':
         return 'Relatórios de Desempenho'
       case '/competidores':
@@ -278,6 +279,9 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Botão flutuante + painel do Agente de Marketing (global, autenticado) */}
+      <MarketingAgentChat />
     </div>
   )
 }

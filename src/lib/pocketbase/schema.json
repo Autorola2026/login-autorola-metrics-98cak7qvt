@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T17:14:10.425Z",
+  "generatedAt": "2026-12-28T20:24:50.993Z",
   "collections": [
     {
       "name": "users",
@@ -435,6 +435,106 @@
         }
       ],
       "indexes": ["CREATE INDEX idx_competitor_posts_competitor ON competitor_posts (competitor)"]
+    },
+    {
+      "name": "scheduled_posts",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "",
+        "create": "@request.auth.id != '' && @request.body.created_by = @request.auth.id",
+        "update": "@request.auth.id != '' && created_by = @request.auth.id",
+        "delete": "@request.auth.id != '' && created_by = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "image",
+          "type": "file",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "caption",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "hashtags",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "scheduled_at",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "origin",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["manual", "ai"]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["pending", "published", "failed"]
+        },
+        {
+          "name": "error_message",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ig_media_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ig_permalink",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "published_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created_by",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_scheduled_posts_status ON scheduled_posts (status, scheduled_at)",
+        "CREATE INDEX idx_scheduled_posts_created_by ON scheduled_posts (created_by, scheduled_at DESC)"
+      ]
     }
   ]
 }
