@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Bot, Send, Loader2, User, CalendarClock, Zap } from 'lucide-react'
+import pb from '@/lib/pocketbase/client'
 
 const BRAND_NAVY = '#0A2540'
 const BRAND_ORANGE = '#FF5A00'
@@ -79,16 +80,10 @@ export function AgentTab({
     setMessages((m) => [...m, { role: 'user', content: clean }])
     setSending(true)
     try {
-      const res = await fetch('/backend/v1/agent/chat', {
+      const data = await pb.send<{ reply?: string; error?: string }>('/backend/v1/agent/chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('auth_token') ?? ''}`,
-        },
         body: JSON.stringify({ message: clean }),
       })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data?.error || 'O agente não conseguiu responder agora.')
       const reply: string = data?.reply ?? ''
       const proposal = parseProposal(reply)
       setMessages((m) => [

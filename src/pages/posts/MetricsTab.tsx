@@ -31,13 +31,12 @@ export function MetricsTab({
 
   const totals = media.reduce(
     (acc, m) => ({
-      likes: acc.likes + (m.likeCount || 0),
-      comments: acc.comments + (m.commentsCount || 0),
-      views: acc.views + (m.viewCount || 0),
+      likes: acc.likes + (m.like_count || 0),
+      comments: acc.comments + (m.comments_count || 0),
     }),
-    { likes: 0, comments: 0, views: 0 },
+    { likes: 0, comments: 0 },
   )
-  const missingMetrics = !profile || profile.followersCount <= 0
+  const missingMetrics = !profile || (profile.followers_count ?? 0) <= 0
 
   return (
     <div className="space-y-4">
@@ -47,7 +46,8 @@ export function MetricsTab({
             Métricas e Performance
           </h2>
           <p className="text-sm text-muted-foreground">
-            Última sincronização: {data?.lastSync ? data.lastSync.toLocaleString('pt-BR') : '—'}
+            Última sincronização:{' '}
+            {data?.synced_at ? new Date(data.synced_at).toLocaleString('pt-BR') : '—'}
           </p>
         </div>
         <Button
@@ -89,8 +89,8 @@ export function MetricsTab({
       {/* Cards de KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: 'Seguidores', value: fmt(profile?.followersCount) },
-          { label: 'Publicações', value: fmt(profile?.mediaCount) },
+          { label: 'Seguidores', value: fmt(profile?.followers_count) },
+          { label: 'Publicações', value: fmt(profile?.media_count) },
           { label: 'Curtidas (posts sincronizados)', value: fmt(totals.likes) },
           { label: 'Comentários (posts sincronizados)', value: fmt(totals.comments) },
         ].map((kpi) => (
@@ -122,9 +122,9 @@ export function MetricsTab({
           ) : (
             <div className="space-y-2">
               {media.slice(0, 12).map((m) => {
-                const interactions = (m.likeCount || 0) + (m.commentsCount || 0)
+                const interactions = (m.like_count || 0) + (m.comments_count || 0)
                 const max = Math.max(
-                  ...media.slice(0, 12).map((x) => (x.likeCount || 0) + (x.commentsCount || 0)),
+                  ...media.slice(0, 12).map((x) => (x.like_count || 0) + (x.comments_count || 0)),
                   1,
                 )
                 return (
@@ -166,9 +166,9 @@ export function MetricsTab({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {media.slice(0, 9).map((m) => (
                 <div key={m.id} className="overflow-hidden rounded-[12px] border border-[#E2E8F0]">
-                  {m.thumbnailUrl || m.mediaUrl ? (
+                  {m.thumbnail_url || m.media_url ? (
                     <img
-                      src={m.thumbnailUrl || m.mediaUrl}
+                      src={m.thumbnail_url || m.media_url}
                       alt={m.caption ? m.caption.slice(0, 60) : 'Post do Instagram'}
                       width={400}
                       height={400}
@@ -183,24 +183,18 @@ export function MetricsTab({
                       Sem imagem
                     </div>
                   )}
-                  <div className="grid grid-cols-3 divide-x border-t text-center text-xs">
+                  <div className="grid grid-cols-2 divide-x border-t text-center text-xs">
                     <div className="p-2">
                       <p className="font-bold" style={{ color: BRAND_NAVY }}>
-                        {fmt(m.likeCount)}
+                        {fmt(m.like_count)}
                       </p>
                       <p className="text-muted-foreground">curtidas</p>
                     </div>
                     <div className="p-2">
                       <p className="font-bold" style={{ color: BRAND_NAVY }}>
-                        {fmt(m.commentsCount)}
+                        {fmt(m.comments_count)}
                       </p>
                       <p className="text-muted-foreground">coment.</p>
-                    </div>
-                    <div className="p-2">
-                      <p className="font-bold" style={{ color: BRAND_NAVY }}>
-                        {fmt(m.viewCount)}
-                      </p>
-                      <p className="text-muted-foreground">views</p>
                     </div>
                   </div>
                 </div>
