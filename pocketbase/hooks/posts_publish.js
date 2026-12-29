@@ -3,6 +3,12 @@
 // contêiner (imagem + legenda) + publish. Também serve ao cron dos posts
 // agendados e à publicação imediata aprovada pelo usuário.
 //
+// ⚠️ NÃO REMOVA nem mova o cronAdd 'scheduled_posts_tick' deste arquivo em um
+// refactor: ele é o ÚNICO registro do job que publica os posts agendados
+// (*/5 * * * *). Recriá-lo em outro hook duplicaria o id (conflito no boot do
+// PocketBase) e apagá-lo faria os agendamentos nunca mais serem publicados.
+// Verificação pós-deploy: list_scheduled_jobs deve mostrá-lo RUNNING.
+//
 // IMPORTANTE (limitação do JSVM do PocketBase): cada callback roda num pool de
 // VM separado, então TODA a lógica (constantes inclusas) fica inline no callback.
 // API de arquivos do JSVM: $filesystem.fileFromBytes(bytes, name) cria o file
