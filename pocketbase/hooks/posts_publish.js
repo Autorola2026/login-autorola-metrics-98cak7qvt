@@ -14,6 +14,11 @@
 // API de arquivos do JSVM: $filesystem.fileFromBytes(bytes, name) cria o file
 // para um record — NÃO existe form.newFileFromBase64 nem formData; o base64 do
 // cliente é decodificado com Buffer.from(b64, 'base64').
+//
+// ⚠️ media_type na action de contêiner do conector só aceita 'REELS',
+// 'CAROUSEL' ou 'STORIES'. Para imagem única (o caso comum aqui) o campo
+// deve ser OMITIDO — é o comportamento padrão da API. Enviar 'photo'/'IMAGE'
+//'POST' etc. devolve "Input should be 'REELS', 'CAROUSEL' or 'STORIES'".
 
 // ---------- Cron: publica posts agendados cuja hora chegou ----------
 cronAdd('scheduled_posts_tick', '*/5 * * * *', () => {
@@ -47,7 +52,8 @@ cronAdd('scheduled_posts_tick', '*/5 * * * *', () => {
         let res = $connectors.executeAsOwner('INSTAGRAM_POST_IG_USER_MEDIA', {
           ig_user_id: '29542475718671207',
           image_url: imageUrl,
-          media_type: 'photo',
+          // Imagem única = padrão da API: media_type é omitido (só REELS/
+          // CAROUSEL/STORIES são aceitos no campo).
           caption: fullCaption,
         })
         if (!res || res.successful !== true) {
@@ -152,7 +158,8 @@ routerAdd(
       let res = $connectors.executeAsOwner('INSTAGRAM_POST_IG_USER_MEDIA', {
         ig_user_id: '29542475718671207',
         image_url: imageUrl,
-        media_type: 'photo',
+        // Imagem única = padrão da API: media_type é omitido (só REELS/
+        // CAROUSEL/STORIES são aceitos no campo).
         caption: fullCaption,
       })
       if (!res || res.successful !== true) {
