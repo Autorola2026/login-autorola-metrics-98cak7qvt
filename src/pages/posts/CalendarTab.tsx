@@ -72,10 +72,9 @@ interface Props {
   onChanged: () => void
   /** Pré-preenche o formulário (vindo da aprovação de proposta do agente). */
   prefill?: { caption: string; hashtags: string } | null
-  createdBy: string
 }
 
-export function CalendarTab({ posts, onChanged, prefill, createdBy }: Props) {
+export function CalendarTab({ posts, onChanged, prefill }: Props) {
   const [view, setView] = useState<'week' | 'month'>('month')
   const [anchor, setAnchor] = useState(() => new Date())
   const [scheduleOpen, setScheduleOpen] = useState(false)
@@ -168,7 +167,6 @@ export function CalendarTab({ posts, onChanged, prefill, createdBy }: Props) {
         // O PocketBase grava a data como UTC — converte o horário local.
         scheduledAtLocal: localToUtcIso(isoLocal),
         origin: 'manual',
-        createdBy,
       })
       setScheduleOpen(false)
       setCaption('')

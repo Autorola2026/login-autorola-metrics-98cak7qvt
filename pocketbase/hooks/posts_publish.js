@@ -5,45 +5,12 @@
 //
 // IMPORTANTE (limitação do JSVM do PocketBase): cada callback roda num pool de
 // VM separado, então TODA a lógica (constantes inclusas) fica inline no callback.
+// API de arquivos do JSVM: $filesystem.fileFromBytes(bytes, name) cria o file
+// para um record — NÃO existe form.newFileFromBase64 nem formData; o base64 do
+// cliente é decodificado com Buffer.from(b64, 'base64').
 
 // ---------- Cron: publica posts agendados cuja hora chegou ----------
 cronAdd('scheduled_posts_tick', '*/5 * * * *', () => {
-  const IG_USER_ID = '29542475718671207'
-  const publishNow = (app, rec, imageUrl, caption) => {
-    const exec = (tool, args) => {
-      const res = $connectors.executeAsOwner(tool, args)
-      if (!res || res.successful !== true) {
-        throw new Error(
-          'Conector Instagram indisponível: ' + ((res && res.error) || 'resposta inválida'),
-        )
-      }
-      return res.data
-    }
-    // 1. Contêiner (imagem + legenda)
-    const container = exec('INSTAGRAM_POST_IG_USER_MEDIA', {
-      ig_user_id: IG_USER_ID,
-      image_url: imageUrl,
-      media_type: 'photo',
-      caption: caption,
-    })
-    const creationId =
-      (container && (container.creation_id || container.id)) ||
-      (container && container.data && (container.data.creation_id || container.data.id))
-    if (!creationId) throw new Error('Publicação: contêiner não retornou um ID')
-
-    // 2. Publish (a própria ação aguarda o processamento antes de publicar)
-    const published = exec('INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH', {
-      ig_user_id: IG_USER_ID,
-      creation_id: String(creationId),
-      max_wait_seconds: 60,
-    })
-    const mediaId =
-      (published && (published.media_id || published.id)) ||
-      (published && published.data && (published.data.media_id || published.data.id))
-    if (!mediaId) throw new Error('Publicação: resposta sem ID da mídia publicada')
-    return { mediaId: String(mediaId) }
-  }
-
   try {
     const nowStr = new Date().toISOString().replace('T', ' ')
     // Só posts pending com scheduled_at <= agora
@@ -57,21 +24,62 @@ cronAdd('scheduled_posts_tick', '*/5 * * * *', () => {
     )
     for (const rec of due) {
       try {
-        // URL pública e estável do arquivo (o Instagram precisa baixar a imagem)
+        // URL pública e estável do arquivo (o servidor do Instagram baixa a imagem)
         const baseUrl = $os.getenv('PB_INSTANCE_URL') || $os.getenv('SITE_URL') || ''
-        const fileName = rec.getString('image')
+        if (!baseUrl) throw new Error('Servidor sem URL pública configurada (PB_INSTANCE_URL)')
         const imageUrl =
-          baseUrl.replace(/\/$/, '') + '/api/files/scheduled_posts/' + rec.id + '/' + fileName
+          baseUrl.replace(/\/$/, '') +
+          '/api/files/scheduled_posts/' +
+          rec.id +
+          '/' +
+          rec.getString('image')
         const caption = rec.getString('caption')
         const hashtags = rec.getString('hashtags')
         const fullCaption = hashtags ? caption + '\n\n' + hashtags : caption
-        const out = publishNow($app, rec, imageUrl, fullCaption)
+
+        // 1. Contêiner (imagem + legenda)
+        let res = $connectors.executeAsOwner('INSTAGRAM_POST_IG_USER_MEDIA', {
+          ig_user_id: '29542475718671207',
+          image_url: imageUrl,
+          media_type: 'photo',
+          caption: fullCaption,
+        })
+        if (!res || res.successful !== true) {
+          throw new Error(
+            'Conector Instagram indisponível: ' + ((res && res.error) || 'resposta inválida'),
+          )
+        }
+        const container = res.data || {}
+        const creationId =
+          container.creation_id ||
+          container.id ||
+          (container.data && (container.data.creation_id || container.data.id))
+        if (!creationId) throw new Error('Publicação: contêiner não retornou um ID')
+
+        // 2. Publish (a própria ação aguarda o processamento antes de publicar)
+        res = $connectors.executeAsOwner('INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH', {
+          ig_user_id: '29542475718671207',
+          creation_id: String(creationId),
+          max_wait_seconds: 60,
+        })
+        if (!res || res.successful !== true) {
+          throw new Error(
+            'Conector Instagram (publish) falhou: ' + ((res && res.error) || 'resposta inválida'),
+          )
+        }
+        const published = res.data || {}
+        const mediaId =
+          published.media_id ||
+          published.id ||
+          (published.data && (published.data.media_id || published.data.id))
+        if (!mediaId) throw new Error('Publicação: resposta sem ID da mídia publicada')
+
         rec.set('status', 'published')
-        rec.set('ig_media_id', out.mediaId)
+        rec.set('ig_media_id', String(mediaId))
         rec.set('published_at', new Date().toISOString().replace('T', ' '))
         rec.set('error_message', '')
         $app.save(rec)
-        console.log('scheduled_posts_tick: publicado', rec.id, out.mediaId)
+        console.log('scheduled_posts_tick: publicado', rec.id, String(mediaId))
       } catch (err) {
         rec.set('status', 'failed')
         rec.set('error_message', String((err && err.message) || err).slice(0, 1900))
@@ -84,22 +92,11 @@ cronAdd('scheduled_posts_tick', '*/5 * * * *', () => {
   }
 })
 
-// ---------- Rota: publica AGORA um post (upload do arquivo + legenda) ----------
+// ---------- Rota: publica AGORA um post (imagem base64 + legenda) ----------
 routerAdd(
   'POST',
   '/backend/v1/posts/publish',
   (e) => {
-    const IG_USER_ID = '29542475718671207'
-    const exec = (tool, args) => {
-      const res = $connectors.executeAsOwner(tool, args)
-      if (!res || res.successful !== true) {
-        throw new Error(
-          'Conector Instagram indisponível: ' + ((res && res.error) || 'resposta inválida'),
-        )
-      }
-      return res.data
-    }
-
     if (!e.auth || !e.auth.id) return e.unauthorizedError('Faça login para publicar')
 
     const form = e.requestInfo().body || {}
@@ -108,7 +105,7 @@ routerAdd(
     if (!caption) return e.badRequestError('A descrição do post é obrigatória')
     const fullCaption = hashtags ? caption + '\n\n' + hashtags : caption
 
-    // 1. A imagem chega como data URL base64 no body (padrão das rotas JSVM)
+    // A imagem chega como data URL base64 no body (padrão das rotas JSVM)
     const imageB64 = String(form.image || '').trim()
     if (!imageB64 || imageB64.indexOf('base64,') === -1) {
       return e.badRequestError('Envie uma imagem para publicar')
@@ -119,21 +116,24 @@ routerAdd(
       : imageB64.startsWith('data:image/webp')
         ? 'webp'
         : 'jpg'
-    const imageFile = form.newFileFromBase64(b64Data, 'upload.' + ext)
 
-    const col = $app.findCollectionByNameOrId('scheduled_posts')
-    const rec = new Record(col)
-    rec.set('caption', fullCaption)
-    rec.set('hashtags', hashtags)
-    rec.set('origin', 'manual')
-    rec.set('status', 'pending')
-    rec.set('scheduled_at', new Date().toISOString().replace('T', ' '))
-    rec.set('created_by', e.auth.id)
-    rec.set('image', imageFile)
-    $app.save(rec)
-
-    // 2. Contêiner + publish com a URL pública do arquivo
+    let recId = ''
     try {
+      // 1. Grava o record (histórico do painel; a imagem fica no próprio post)
+      const bytes = Buffer.from(b64Data, 'base64') // fileFromBytes quer bytes, não base64
+      const imageFile = $filesystem.fileFromBytes(bytes, 'upload.' + ext)
+      const rec = new Record($app.findCollectionByNameOrId('scheduled_posts'))
+      rec.set('caption', fullCaption)
+      rec.set('hashtags', hashtags)
+      rec.set('origin', 'manual')
+      rec.set('status', 'pending')
+      rec.set('scheduled_at', new Date().toISOString().replace('T', ' '))
+      rec.set('created_by', e.auth.id)
+      rec.set('image', imageFile)
+      $app.save(rec)
+      recId = rec.id
+
+      // 2. Contêiner + publish com a URL pública do arquivo
       const baseUrl = $os.getenv('PB_INSTANCE_URL') || $os.getenv('SITE_URL') || ''
       if (!baseUrl) throw new Error('Servidor sem URL pública configurada (PB_INSTANCE_URL)')
       const imageUrl =
@@ -142,25 +142,42 @@ routerAdd(
         rec.id +
         '/' +
         rec.getString('image')
-      const container = exec('INSTAGRAM_POST_IG_USER_MEDIA', {
-        ig_user_id: IG_USER_ID,
+
+      let res = $connectors.executeAsOwner('INSTAGRAM_POST_IG_USER_MEDIA', {
+        ig_user_id: '29542475718671207',
         image_url: imageUrl,
         media_type: 'photo',
         caption: fullCaption,
       })
+      if (!res || res.successful !== true) {
+        throw new Error(
+          'Conector Instagram indisponível: ' + ((res && res.error) || 'resposta inválida'),
+        )
+      }
+      const container = res.data || {}
       const creationId =
-        (container && (container.creation_id || container.id)) ||
-        (container && container.data && (container.data.creation_id || container.data.id))
+        container.creation_id ||
+        container.id ||
+        (container.data && (container.data.creation_id || container.data.id))
       if (!creationId) throw new Error('Contêiner não retornou um ID')
-      const published = exec('INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH', {
-        ig_user_id: IG_USER_ID,
+
+      res = $connectors.executeAsOwner('INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH', {
+        ig_user_id: '29542475718671207',
         creation_id: String(creationId),
         max_wait_seconds: 60,
       })
+      if (!res || res.successful !== true) {
+        throw new Error(
+          'Conector Instagram (publish) falhou: ' + ((res && res.error) || 'resposta inválida'),
+        )
+      }
+      const published = res.data || {}
       const mediaId =
-        (published && (published.media_id || published.id)) ||
-        (published && published.data && (published.data.media_id || published.data.id))
+        published.media_id ||
+        published.id ||
+        (published.data && (published.data.media_id || published.data.id))
       if (!mediaId) throw new Error('Resposta sem ID da mídia publicada')
+
       rec.set('status', 'published')
       rec.set('ig_media_id', String(mediaId))
       rec.set('published_at', new Date().toISOString().replace('T', ' '))
@@ -168,12 +185,22 @@ routerAdd(
       $app.save(rec)
       return e.json(200, { ok: true, id: rec.id, ig_media_id: String(mediaId) })
     } catch (err) {
-      rec.set('status', 'failed')
-      rec.set('error_message', String((err && err.message) || err).slice(0, 1900))
-      $app.save(rec)
+      const detail = String((err && err.message) || err)
+      console.error('posts/publish falhou', recId, detail)
+      // O record pode nem ter sido criado ainda (falha antes do save) — só
+      // marca falha quando ele existe.
+      if (recId) {
+        try {
+          const failed = $app.findRecordById('scheduled_posts', recId)
+          failed.set('status', 'failed')
+          failed.set('error_message', detail.slice(0, 1900))
+          $app.save(failed)
+        } catch (_) {}
+      }
       return e.json(502, {
-        error: 'Falha ao publicar no Instagram',
-        detail: String((err && err.message) || err),
+        code: 502,
+        message: 'Falha ao publicar no Instagram',
+        detail: detail,
       })
     }
   },

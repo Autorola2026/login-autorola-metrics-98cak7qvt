@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Send, ImageIcon, Loader2, CheckCircle2, AlertTriangle, Instagram } from 'lucide-react'
+import { fileToDataUrl, serverErrorMessage } from '@/services/scheduledPosts'
 
 const BRAND_NAVY = '#0A2540'
 const BRAND_ORANGE = '#FF5A00'
@@ -84,12 +85,7 @@ export function QuickPostTab({ prefill }: Props) {
     setResult(null)
     try {
       // Converte a imagem para data URL — o hook do servidor espera base64.
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(String(reader.result))
-        reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'))
-        reader.readAsDataURL(file)
-      })
+      const dataUrl = await fileToDataUrl(file)
       await pb.send('/backend/v1/posts/publish', {
         method: 'POST',
         body: { image: dataUrl, caption: caption.trim(), hashtags: hashtags.trim() },
@@ -97,16 +93,9 @@ export function QuickPostTab({ prefill }: Props) {
       setResult({ ok: true, message: 'Post publicado no Instagram! Confira em @autorola.brasil.' })
       resetForm()
     } catch (err) {
-      const detail =
-        err && typeof err === 'object' && 'response' in err
-          ? ((err as { response?: { detail?: string; message?: string } }).response?.detail ??
-            (err as { response?: { message?: string } }).response?.message)
-          : err instanceof Error
-            ? err.message
-            : undefined
       setResult({
         ok: false,
-        message: detail || 'Falha ao publicar no Instagram. Tente novamente.',
+        message: serverErrorMessage(err, 'Falha ao publicar no Instagram. Tente novamente.'),
       })
     } finally {
       setPublishing(false)

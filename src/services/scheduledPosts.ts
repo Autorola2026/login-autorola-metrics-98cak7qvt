@@ -66,26 +66,62 @@ function isoDate(v: unknown): string {
   return s ? s.replace(' ', 'T') : ''
 }
 
-/** Cria uma programação (a imagem já foi enviada ao servidor pelo chamador). */
+/**
+ * Cria uma programação via rota do servidor (POST /backend/v1/posts/schedule).
+ * A imagem vai como data URL base64 — o PocketBase rejeita o POST multipart
+ * direto na collection com 400 "Failed to create record" (CORS de upload).
+ */
 export async function schedulePost(input: {
   image: File
   caption: string
   hashtags: string
   scheduledAtLocal: string
   origin: PostOrigin
-  createdBy: string
-}): Promise<ScheduledPost> {
-  const form = new FormData()
-  form.append('image', input.image)
-  form.append('caption', input.caption)
-  form.append('hashtags', input.hashtags)
-  // Envia no formato local (YYYY-MM-DD HH:MM) — o PocketBase grava em UTC.
-  form.append('scheduled_at', input.scheduledAtLocal.slice(0, 16))
-  form.append('origin', input.origin)
-  form.append('status', 'pending')
-  form.append('created_by', input.createdBy)
-  const record = await pb.collection('scheduled_posts').create(form)
-  return mapPost(record)
+}): Promise<void> {
+  const dataUrl = await fileToDataUrl(input.image)
+  try {
+    await pb.send('/backend/v1/posts/schedule', {
+      method: 'POST',
+      body: {
+        image: dataUrl,
+        caption: input.caption,
+        hashtags: input.hashtags,
+        scheduled_at: input.scheduledAtLocal.slice(0, 19),
+        origin: input.origin,
+      },
+    })
+  } catch (err) {
+    throw new Error(serverErrorMessage(err, 'Não foi possível salvar o agendamento.'))
+  }
+}
+
+/** Converte o File escolhido pelo usuário em data URL (base64). */
+export function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+/**
+ * Mensagem de erro em pt-BR a partir de uma falha de rota do servidor:
+ * o detalhe real (err.response.detail/message) tem prioridade.
+ */
+export function serverErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === 'object' && 'response' in err) {
+    const res = (err as { response?: { detail?: unknown; message?: unknown; error?: unknown } })
+      .response
+    const detail = typeof res?.detail === 'string' ? res.detail : ''
+    const message = typeof res?.message === 'string' ? res.message : ''
+    const legacy = typeof res?.error === 'string' ? res.error : ''
+    const text = [detail, message].filter(Boolean).join(' — ')
+    if (text) return text
+    if (legacy) return legacy
+  }
+  if (err instanceof Error && err.message) return err.message
+  return fallback
 }
 
 /** Cancela/exclui uma programação pendente (ou qualquer registro próprio). */

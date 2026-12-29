@@ -1,6 +1,5 @@
 // Página "Posts" (antigo módulo Métricas): 4 abas internas.
 import { useEffect, useState } from 'react'
-import { useAuth } from '@/contexts/AuthContext'
 import { useInstagramData } from '@/hooks/useInstagramData'
 import { useRealtime } from '@/hooks/use-realtime'
 import { cn } from '@/lib/utils'
@@ -23,7 +22,6 @@ const TABS = [
 ]
 
 export default function Posts() {
-  const { user } = useAuth()
   const { toast } = useToast()
   const ig = useInstagramData()
   const [posts, setPosts] = useState<ScheduledPost[]>([])
@@ -106,12 +104,7 @@ export default function Posts() {
           <QuickPostTab prefill={prefill} />
         </TabsContent>
         <TabsContent value="calendario">
-          <CalendarTab
-            posts={posts}
-            onChanged={loadPosts}
-            prefill={prefill}
-            createdBy={user?.id ?? ''}
-          />
+          <CalendarTab posts={posts} onChanged={loadPosts} prefill={prefill} />
         </TabsContent>
         <TabsContent value="metricas">
           <MetricsTab
